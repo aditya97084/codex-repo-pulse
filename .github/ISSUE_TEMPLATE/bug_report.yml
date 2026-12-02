@@ -1,0 +1,29 @@
+name: Bug report
+description: Report incorrect scoring, false positives, or a CLI crash
+title: '[bug]: '
+labels: ['bug']
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the unexpected behavior or false positive clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Command run, relevant config (.repopulse.json), and sample output.
+      placeholder: |
+        repo-pulse audit . --format json
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Node.js version, OS, and codex-repo-pulse version (`repo-pulse --version`).
+      placeholder: 'Node v22.10.0, Ubuntu 24.04, repo-pulse 1.1.0'
+    validations:
+      required: true

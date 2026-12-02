@@ -1,0 +1,88 @@
+name: 'Codex Repo Pulse'
+description: 'Audit open-source repository health, git bus-factor telemetry, CI hygiene, and accidental secret leaks.'
+branding:
+  icon: 'activity'
+  color: 'green'
+
+inputs:
+  path:
+    description: 'Repository directory to audit'
+    required: false
+    default: '.'
+  min-score:
+    description: 'Minimum required health score (0-100); fails the job if below'
+    required: false
+    default: '0'
+  fail-on-secrets:
+    description: 'Fail the workflow if secrets or tracked .env files are detected'
+    required: false
+    default: 'true'
+  window-days:
+    description: 'Git telemetry lookback window in days'
+    required: false
+    default: '90'
+  sarif-file:
+    description: 'Optional output path for a SARIF 2.1.0 report (for GitHub Code Scanning)'
+    required: false
+    default: ''
+  write-summary:
+    description: 'Append a Markdown health scorecard to the GitHub Job Summary'
+    required: false
+    default: 'true'
+
+outputs:
+  score:
+    description: 'Computed repository health score (0-100)'
+    value: ${{ steps.run-pulse.outputs.score }}
+  grade:
+    description: 'Computed letter grade (A+ to F)'
+    value: ${{ steps.run-pulse.outputs.grade }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Build codex-repo-pulse
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --ignore-scripts
+        npm run build
+
+    - name: Run repository health audit
+      id: run-pulse
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_FAIL_ON_SECRETS: ${{ inputs.fail-on-secrets }}
+        INPUT_WINDOW_DAYS: ${{ inputs.window-days }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_WRITE_SUMMARY: ${{ inputs.write-summary }}
+      run: |
+        CLI="${{ github.action_path }}/dist/cli.js"
+
+        if [ -n "$INPUT_SARIF_FILE" ]; then
+          node "$CLI" audit "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --format sarif --output "$INPUT_SARIF_FILE" || true
+        fi
+
+        if [ "$INPUT_WRITE_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          node "$CLI" audit "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+        fi
+
+        JSON_OUT="$(node "$CLI" score "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --format json)"
+        SCORE="$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.summary.totalScore);" "$JSON_OUT")"
+        GRADE="$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.summary.grade);" "$JSON_OUT")"
+        echo "score=${SCORE}" >> "$GITHUB_OUTPUT"
+        echo "grade=${GRADE}" >> "$GITHUB_OUTPUT"
+
+        ARGS=(audit "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --min-score "$INPUT_MIN_SCORE")
+        if [ "$INPUT_FAIL_ON_SECRETS" = "true" ]; then
+          ARGS+=(--fail-on-secrets)
+        fi
+
+        node "$CLI" "${ARGS[@]}"
