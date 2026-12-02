@@ -105,6 +105,9 @@ function hasWorkingPackageScripts(root: string): boolean {
 export function auditRepository(targetDirectory: string = process.cwd()): AuditResult {
   const root = resolve(targetDirectory);
 
+  const hasLicense = isFile(root, "LICENSE") || isFile(root, "LICENSE.md") || isFile(root, "LICENSE.txt");
+  const hasCI = containsWorkflow(root);
+  const hasTests = containsTestFile(root);
   const checks: AuditCheck[] = [
     {
       id: "readme",
@@ -118,8 +121,8 @@ export function auditRepository(targetDirectory: string = process.cwd()): AuditR
       id: "license",
       title: "Open-source license",
       weight: 12,
-      passed: isFile(root, "LICENSE") || isFile(root, "LICENSE.md") || isFile(root, "LICENSE.txt"),
-      evidence: "A license file is present.",
+      passed: hasLicense,
+      evidence: hasLicense ? "A license file is present." : "No license file was found.",
       recommendation: "Add a recognized license and make sure its terms match how the project is distributed.",
     },
     {
@@ -150,16 +153,16 @@ export function auditRepository(targetDirectory: string = process.cwd()): AuditR
       id: "ci",
       title: "Continuous integration",
       weight: 12,
-      passed: containsWorkflow(root),
-      evidence: containsWorkflow(root) ? "A GitHub Actions workflow is present." : "No GitHub Actions workflow was found.",
+      passed: hasCI,
+      evidence: hasCI ? "A GitHub Actions workflow is present." : "No GitHub Actions workflow was found.",
       recommendation: "Run the real build and test suite on pushes and pull requests; do not mask failures.",
     },
     {
       id: "tests",
       title: "Automated tests",
       weight: 14,
-      passed: containsTestFile(root),
-      evidence: containsTestFile(root) ? "At least one test file was found." : "No recognized automated test file was found.",
+      passed: hasTests,
+      evidence: hasTests ? "At least one test file was found." : "No recognized automated test file was found.",
       recommendation: "Add repeatable tests for core behaviour, edge cases, and failure paths.",
     },
     {
