@@ -1,25 +1,46 @@
-# Contributing to Codex Repo Pulse
+# Contributing
 
-Thank you for considering contributing to **Codex Repo Pulse**! As an open-source project, we thrive on community participation, bug reports, and pull requests.
+Thanks for considering a contribution to Codex Repo Pulse. The project is intentionally small: prefer clear behaviour, useful tests, and limited dependencies over a large framework.
 
-## How to Contribute
+## Before opening an issue
 
-### 1. Reporting Bugs
-* Search existing issues to ensure the bug hasn't been reported.
-* Create a detailed issue including step-by-step instructions to reproduce the problem.
+Search existing issues first. For a bug report, include:
 
-### 2. Suggesting Features
-* Open an issue with the tag `enhancement`.
-* Provide a clear description of the proposed feature and why it benefits the community.
+- Node.js version and operating system
+- The command that was run
+- Expected and actual behaviour
+- A minimal reproduction that does not contain tokens, private repository data, or personal information
 
-### 3. Pull Requests
-1. Fork the repository.
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request against our `main` branch.
+For a feature request, explain the maintainer problem it solves and how the result can be verified.
 
-## Code Style & Standards
-* Maintain TypeScript type safety.
-* Ensure all tests pass before submitting a PR.
-* Write clear, readable commit messages.
+## Development setup
+
+Requirements: Node.js 20+ and npm.
+
+\`\`\`bash
+git clone https://github.com/aditya97084/codex-repo-pulse.git
+cd codex-repo-pulse
+npm ci
+npm test
+\`\`\`
+
+The test command compiles TypeScript and runs the Node.js built-in test runner.
+
+## Pull requests
+
+1. Create a focused branch from \`main\`.
+2. Keep the change small enough to review.
+3. Add or update tests for changed behaviour.
+4. Run \`npm test\` locally.
+5. Update documentation when a command, output, or limitation changes.
+6. Open a pull request with context, implementation notes, and test results.
+
+Do not add API tokens, browser profiles, cookies, private repository exports, generated reports containing private data, or other credentials to commits.
+
+## Design expectations
+
+- Keep the runtime dependency-free unless a dependency solves a concrete problem that cannot be handled well with Node.js built-ins.
+- Keep network access explicit and limited to documented public GitHub API endpoints.
+- Preserve source URLs, collection timestamps, and limitations for reported metrics.
+- Never turn missing evidence into a positive eligibility claim.
+- Use clear errors and non-zero exit codes when a command fails.
