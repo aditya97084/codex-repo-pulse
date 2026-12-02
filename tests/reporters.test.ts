@@ -51,4 +51,24 @@ describe('reporters', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('fully XML-escapes quotes, angle brackets, apostrophes, and control chars in SVG badge labels', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rp-badge-xss-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'README.md'), '# Badge Escaping\n');
+      const report = auditRepository(dir);
+      const maliciousLabel = `foo" onload="alert('xss')"><script>x</script>&\u0007`;
+      const svg = renderSvgBadge(report, maliciousLabel);
+
+      assert.ok(!svg.includes('<script>'));
+      assert.ok(!svg.includes('onload="alert'));
+      assert.ok(!svg.includes('\u0007'));
+      assert.ok(svg.includes('&quot;'));
+      assert.ok(svg.includes('&lt;script&gt;'));
+      assert.ok(svg.includes('&#39;xss&#39;'));
+      assert.ok(svg.includes('&amp;'));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

@@ -33,6 +33,7 @@ export function auditRepository(targetDir: string, options: AuditOptions = {}): 
     ...baseConfig,
     windowDays: options.windowDays ?? baseConfig.windowDays,
     maxTrackedFileBytes: options.maxTrackedFileBytes ?? baseConfig.maxTrackedFileBytes,
+    maxScanFiles: options.maxScanFiles ?? baseConfig.maxScanFiles,
     ignorePaths: options.ignorePaths
       ? Array.from(new Set([...baseConfig.ignorePaths, ...options.ignorePaths]))
       : baseConfig.ignorePaths,

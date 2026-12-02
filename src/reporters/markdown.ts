@@ -40,8 +40,13 @@ export function renderMarkdownReport(report: AuditReport): string {
         : 'None'
     }`,
   );
+  const truncationNote = report.security.scanTruncated
+    ? ` (**partial scan**: truncated at \`maxScanFiles=${report.security.maxScanFiles}\`)`
+    : '';
+  const skippedNote =
+    report.security.skippedFiles > 0 ? `, ${report.security.skippedFiles} binary/large/unreadable skipped` : '';
   lines.push(
-    `- **Security Scan:** ${report.security.scannedFiles} files scanned, ${report.security.secrets.length} secret hit(s), ${report.security.trackedEnvFiles.length} tracked \`.env\` file(s)`,
+    `- **Security Scan:** ${report.security.scannedFiles} files scanned${skippedNote}, ${report.security.secrets.length} secret hit(s), ${report.security.trackedEnvFiles.length} tracked \`.env\` file(s)${truncationNote}`,
   );
 
   if (report.git.isGitRepo) {

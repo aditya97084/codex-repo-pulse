@@ -127,6 +127,9 @@ export interface LargeTrackedFile {
 
 export interface SecurityHygieneReport {
   scannedFiles: number;
+  skippedFiles: number;
+  scanTruncated: boolean;
+  maxScanFiles: number;
   secrets: SecretHit[];
   trackedEnvFiles: string[];
   trackedBuildArtifacts: string[];
@@ -169,6 +172,7 @@ export interface RepoPulseConfig {
   minScore: number;
   failOnSecrets: boolean;
   maxTrackedFileBytes: number;
+  maxScanFiles: number;
   ignorePaths: string[];
   allowSecretPatterns: string[];
   disableRules: string[];
@@ -179,5 +183,6 @@ export interface AuditOptions {
   configPath?: string;
   ignorePaths?: string[];
   maxTrackedFileBytes?: number;
+  maxScanFiles?: number;
   now?: Date;
 }

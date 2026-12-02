@@ -8,7 +8,7 @@ import type {
   ReadmeAnalysis,
   RepoPulseConfig,
 } from '../types.js';
-import { dirExists, fileExists, findFirstExisting, readTextSafe, walkFiles } from '../utils/fs.js';
+import { dirExists, fileExists, findFirstExisting, readTextSafe, walkFilesDetailed } from '../utils/fs.js';
 
 const OSI_APPROVED_SPDX = new Set([
   'MIT',
@@ -131,8 +131,15 @@ function analyzeReadme(targetDir: string): ReadmeAnalysis {
     ) {
       continue;
     }
-    const cleanTarget = decodeURIComponent(rawTarget.split('#')[0]?.split('?')[0] ?? '');
-    if (!cleanTarget) continue;
+    const rawPathPart = rawTarget.split('#')[0]?.split('?')[0] ?? '';
+    if (!rawPathPart) continue;
+    let cleanTarget = rawPathPart;
+    try {
+      cleanTarget = decodeURIComponent(rawPathPart);
+    } catch {
+      // Malformed percent-encoding in link target; fall back to raw string without crashing.
+      cleanTarget = rawPathPart;
+    }
     const resolved = path.resolve(baseDir, cleanTarget);
     if (!fs.existsSync(resolved)) {
       brokenLocalLinks.push(rawTarget);
@@ -287,9 +294,9 @@ function analyzePackageManifest(targetDir: string): PackageManifestInfo {
   };
 }
 
-function countTestFiles(targetDir: string, ignorePaths: string[]): number {
+function countTestFiles(targetDir: string, ignorePaths: string[], maxScanFiles: number): number {
   const ignore = new Set(ignorePaths);
-  const files = walkFiles(targetDir, ignore);
+  const { files } = walkFilesDetailed(targetDir, ignore, maxScanFiles);
   const testPattern = /(^|\/)(tests?|__tests__|spec)\/.*\.(ts|tsx|js|jsx|mjs|cjs|py|rs|go)$|\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$|_test\.(go|py)$|^test_.*\.py$/i;
   return files.filter((rel) => testPattern.test(rel)).length;
 }
@@ -299,7 +306,7 @@ export function analyzeGovernance(targetDir: string, config: RepoPulseConfig): G
   const readme = analyzeReadme(targetDir);
   const ci = analyzeCiWorkflows(targetDir);
   const manifest = analyzePackageManifest(targetDir);
-  const testFileCount = countTestFiles(targetDir, config.ignorePaths);
+  const testFileCount = countTestFiles(targetDir, config.ignorePaths, config.maxScanFiles);
 
   const hasContributing = Boolean(
     findFirstExisting(targetDir, ['CONTRIBUTING.md', '.github/CONTRIBUTING.md', 'docs/CONTRIBUTING.md']),

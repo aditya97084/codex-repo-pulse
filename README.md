@@ -67,7 +67,8 @@ repo-pulse audit . --format markdown --output HEALTH.md
 repo-pulse badge . --output pulse.svg --label "repo health"
 
 # Collect public GitHub API evidence for Claude for Open Source applications
-repo-pulse impact aditya97084/codex-repo-pulse --output impact-report.md
+# (set GITHUB_TOKEN in your environment to avoid rate limits)
+GITHUB_TOKEN=... repo-pulse impact aditya97084/codex-repo-pulse --output impact-report.md
 
 # Scaffold a starter .repopulse.json config
 repo-pulse init .
@@ -111,6 +112,7 @@ Create `.repopulse.json` in your repository root (or run `repo-pulse init`):
   "minScore": 80,
   "failOnSecrets": true,
   "maxTrackedFileBytes": 1048576,
+  "maxScanFiles": 10000,
   "ignorePaths": ["fixtures", "testdata"],
   "allowSecretPatterns": [],
   "disableRules": []

@@ -4,7 +4,12 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
-import { analyzeSecurityHygiene, DEFAULT_CONFIG } from '../src/index.js';
+import {
+  analyzeSecurityHygiene,
+  auditRepository,
+  DEFAULT_CONFIG,
+  formatReport,
+} from '../src/index.js';
 
 function git(cwd: string, args: string[]): void {
   execFileSync('git', args, { cwd, stdio: 'ignore' });
@@ -64,6 +69,30 @@ describe('analyzeSecurityHygiene', () => {
         allowSecretPatterns: ['^AKIA0+$'],
       });
       assert.equal(report.secrets.length, 0);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('clearly reports file scan truncation when repository exceeds maxScanFiles', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rp-sec-trunc-'));
+    try {
+      for (let i = 0; i < 5; i++) {
+        fs.writeFileSync(path.join(dir, `file-${i}.txt`), `content ${i}\n`);
+      }
+
+      const fullReport = auditRepository(dir, { maxScanFiles: 2 });
+      assert.equal(fullReport.security.scanTruncated, true);
+      assert.equal(fullReport.security.maxScanFiles, 2);
+      assert.equal(fullReport.security.scannedFiles, 2);
+      assert.ok(fullReport.findings.some((f) => f.id === 'SEC-SCAN-TRUNCATED'));
+
+      const terminal = formatReport(fullReport, 'terminal', { useColor: false });
+      assert.ok(terminal.includes('TRUNCATED'));
+      const markdown = formatReport(fullReport, 'markdown');
+      assert.ok(markdown.includes('partial scan'));
+      const html = formatReport(fullReport, 'html');
+      assert.ok(html.includes('truncated at 2 files'));
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

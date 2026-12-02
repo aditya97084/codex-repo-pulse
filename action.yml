@@ -50,6 +50,7 @@ runs:
       shell: bash
       working-directory: ${{ github.action_path }}
       run: |
+        set -euo pipefail
         npm ci --ignore-scripts
         npm run build
 
@@ -64,17 +65,18 @@ runs:
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
         INPUT_WRITE_SUMMARY: ${{ inputs.write-summary }}
       run: |
+        set -euo pipefail
         CLI="${{ github.action_path }}/dist/cli.js"
 
         if [ -n "$INPUT_SARIF_FILE" ]; then
-          node "$CLI" audit "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --format sarif --output "$INPUT_SARIF_FILE" || true
+          node "$CLI" audit "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --format sarif --output "$INPUT_SARIF_FILE" --report-only
         fi
 
         if [ "$INPUT_WRITE_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-          node "$CLI" audit "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+          node "$CLI" audit "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --format markdown --report-only >> "$GITHUB_STEP_SUMMARY"
         fi
 
-        JSON_OUT="$(node "$CLI" score "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --format json)"
+        JSON_OUT="$(node "$CLI" score "$INPUT_PATH" --window "$INPUT_WINDOW_DAYS" --format json --report-only)"
         SCORE="$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.summary.totalScore);" "$JSON_OUT")"
         GRADE="$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.summary.grade);" "$JSON_OUT")"
         echo "score=${SCORE}" >> "$GITHUB_OUTPUT"

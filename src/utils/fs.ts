@@ -52,15 +52,22 @@ export function findFirstExisting(targetDir: string, relativeCandidates: string[
   return undefined;
 }
 
-export function walkFiles(
+export interface WalkFilesResult {
+  files: string[];
+  truncated: boolean;
+  maxFiles: number;
+}
+
+export function walkFilesDetailed(
   rootDir: string,
   ignoreNames: Set<string>,
   maxFiles = 10_000,
-): string[] {
+): WalkFilesResult {
   const results: string[] = [];
+  let truncated = false;
 
   function visit(currentRel: string): void {
-    if (results.length >= maxFiles) {
+    if (truncated) {
       return;
     }
     const abs = currentRel ? path.join(rootDir, currentRel) : rootDir;
@@ -72,7 +79,7 @@ export function walkFiles(
     }
 
     for (const entry of entries) {
-      if (results.length >= maxFiles) {
+      if (truncated) {
         break;
       }
       if (ignoreNames.has(entry.name)) {
@@ -85,13 +92,25 @@ export function walkFiles(
       if (entry.isDirectory()) {
         visit(nextRel);
       } else if (entry.isFile()) {
+        if (results.length >= maxFiles) {
+          truncated = true;
+          break;
+        }
         results.push(nextRel);
       }
     }
   }
 
   visit('');
-  return results;
+  return { files: results, truncated, maxFiles };
+}
+
+export function walkFiles(
+  rootDir: string,
+  ignoreNames: Set<string>,
+  maxFiles = 10_000,
+): string[] {
+  return walkFilesDetailed(rootDir, ignoreNames, maxFiles).files;
 }
 
 export function toPosixPath(p: string): string {

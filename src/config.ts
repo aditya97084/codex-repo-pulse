@@ -7,6 +7,7 @@ export const DEFAULT_CONFIG: RepoPulseConfig = {
   minScore: 0,
   failOnSecrets: false,
   maxTrackedFileBytes: 1_048_576, // 1 MiB
+  maxScanFiles: 10_000,
   ignorePaths: [
     '.git',
     'node_modules',
@@ -72,6 +73,13 @@ export function loadConfig(targetDir: string, explicitConfigPath?: string): Repo
       ? Math.round(record.maxTrackedFileBytes)
       : DEFAULT_CONFIG.maxTrackedFileBytes;
 
+  const maxScanFiles =
+    typeof record.maxScanFiles === 'number' &&
+    Number.isFinite(record.maxScanFiles) &&
+    record.maxScanFiles >= 1
+      ? Math.round(record.maxScanFiles)
+      : DEFAULT_CONFIG.maxScanFiles;
+
   const extraIgnores = Array.isArray(record.ignorePaths)
     ? record.ignorePaths.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
     : [];
@@ -89,6 +97,7 @@ export function loadConfig(targetDir: string, explicitConfigPath?: string): Repo
     minScore,
     failOnSecrets,
     maxTrackedFileBytes,
+    maxScanFiles,
     ignorePaths: Array.from(new Set([...DEFAULT_CONFIG.ignorePaths, ...extraIgnores])),
     allowSecretPatterns,
     disableRules,
@@ -103,6 +112,7 @@ export function createStarterConfig(): string {
         minScore: 75,
         failOnSecrets: true,
         maxTrackedFileBytes: 1048576,
+        maxScanFiles: 10000,
         ignorePaths: ['fixtures', 'testdata'],
         allowSecretPatterns: [],
         disableRules: [],

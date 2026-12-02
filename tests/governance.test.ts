@@ -94,4 +94,19 @@ describe('analyzeGovernance', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('handles malformed percent-encoded README links without crashing', () => {
+    const dir = makeTempDir('rp-malformed-link-');
+    try {
+      fs.writeFileSync(
+        path.join(dir, 'README.md'),
+        '# Malformed Links\n\nSee [bad encoding](docs/foo%ZZbar.md) and [percent](100%.md).\n',
+      );
+      const gov = analyzeGovernance(dir, DEFAULT_CONFIG);
+      assert.equal(gov.readme.present, true);
+      assert.deepEqual(gov.readme.brokenLocalLinks, ['docs/foo%ZZbar.md', '100%.md']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

@@ -7,15 +7,27 @@ function badgeColor(score: number): string {
   return '#dc2626';
 }
 
+function escapeXml(value: string): string {
+  return value
+    // Strip ASCII control characters that are invalid in XML 1.0
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function renderSvgBadge(report: AuditReport, label = 'repo pulse'): string {
+  const cleanLabel = label.trim() || 'repo pulse';
   const value = `${report.summary.totalScore}/100 (${report.summary.grade})`;
-  const leftWidth = Math.max(68, label.length * 7 + 16);
+  const leftWidth = Math.max(68, cleanLabel.length * 7 + 16);
   const rightWidth = Math.max(84, value.length * 7 + 16);
   const totalWidth = leftWidth + rightWidth;
   const color = badgeColor(report.summary.totalScore);
 
-  const safeLabel = label.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const safeValue = value.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const safeLabel = escapeXml(cleanLabel);
+  const safeValue = escapeXml(value);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${totalWidth}" height="20" role="img" aria-label="${safeLabel}: ${safeValue}">
   <title>${safeLabel}: ${safeValue}</title>

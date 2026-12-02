@@ -195,7 +195,11 @@ export function renderHtmlReport(report: AuditReport): string {
           <div class="score-meta">
             <div><strong>License:</strong> ${escapeHtml(report.governance.license.spdxId ?? (report.governance.license.present ? 'Custom' : 'Missing'))}</div>
             <div><strong>Tests:</strong> ${report.governance.testFileCount} file(s)</div>
-            <div><strong>Secrets:</strong> ${report.security.secrets.length} hit(s) across ${report.security.scannedFiles} files</div>
+            <div><strong>Secrets:</strong> ${report.security.secrets.length} hit(s) across ${report.security.scannedFiles} files${
+              report.security.scanTruncated
+                ? ` <em>(partial: truncated at ${report.security.maxScanFiles} files)</em>`
+                : ''
+            }</div>
             <div><strong>Bus Factor:</strong> ${report.git.isGitRepo ? `${report.git.busFactor50} (${report.git.uniqueContributors} contributor(s))` : 'N/A'}</div>
           </div>
         </div>

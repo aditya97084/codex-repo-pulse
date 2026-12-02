@@ -38,6 +38,16 @@ describe('CLI end-to-end', () => {
       const failCode = await runCli(['score', dir, '--min-score', '95', '--no-color']);
       assert.equal(failCode, 1);
 
+      // --report-only skips policy gates so CI artifact generation never needs `|| true`
+      const reportOnlyCode = await runCli(['audit', dir, '--min-score', '95', '--report-only', '--no-color']);
+      assert.equal(reportOnlyCode, 0);
+
+      // Passing credentials via --token CLI flag is rejected to prevent argv exposure
+      const tokenArgCode = await runCli(['impact', 'demo/pkg', '--token', 'secret-value']);
+      assert.equal(tokenArgCode, 2);
+      const tokenEqCode = await runCli(['impact', 'demo/pkg', '--token=secret-value']);
+      assert.equal(tokenEqCode, 2);
+
       // Invalid format -> exit 2
       const badArgsCode = await runCli(['audit', dir, '--format', 'xml']);
       assert.equal(badArgsCode, 2);

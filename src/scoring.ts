@@ -392,6 +392,17 @@ export function evaluateAudit(
     });
   }
 
+  if (security.scanTruncated) {
+    pushFinding({
+      id: 'SEC-SCAN-TRUNCATED',
+      pillar: 'security',
+      severity: 'medium',
+      title: 'File scan truncated at limit',
+      message: `Stopped enumerating files after reaching maxScanFiles (${security.maxScanFiles}); ${security.scannedFiles} text file(s) scanned and ${security.skippedFiles} binary/large/unreadable file(s) skipped. Results are partial.`,
+      recommendation: 'Exclude generated/vendor directories via ignorePaths or raise maxScanFiles in .repopulse.json for a complete scan.',
+    });
+  }
+
   if (!security.hasGitignore) {
     secScore -= 4;
     pushFinding({

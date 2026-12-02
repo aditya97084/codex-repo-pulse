@@ -40,12 +40,16 @@ Options:
   -w, --window <days>    Git telemetry lookback window in days (default: 90)
       --min-score <n>    Exit with code 1 if score is below <n> (0-100)
       --fail-on-secrets  Exit with code 1 if any secrets or tracked .env files are found
+      --report-only      Generate report without enforcing --min-score or --fail-on-secrets gates
   -c, --config <file>    Path to a custom .repopulse.json file
-      --token <token>    GitHub token for "impact" (defaults to GITHUB_TOKEN env var)
       --label <text>     Custom left-side label for SVG badge (default: "repo pulse")
       --no-color         Disable ANSI color codes
   -v, --version          Show version number
   -h, --help             Show this help text
+
+Environment:
+  GITHUB_TOKEN           Optional GitHub token for "impact" (preferred over CLI flags for security)
+  NO_COLOR               Disable ANSI color codes when set
 
 Examples:
   repo-pulse audit .
@@ -54,7 +58,7 @@ Examples:
   repo-pulse score . --min-score 80
   repo-pulse hotspots . --window 180
   repo-pulse badge . --output pulse.svg
-  repo-pulse impact aditya97084/codex-repo-pulse --output docs/impact-report.md
+  GITHUB_TOKEN=... repo-pulse impact aditya97084/codex-repo-pulse --output docs/impact-report.md
 `.trimStart();
 
   process.stdout.write(help);
@@ -71,6 +75,13 @@ function writeOutput(content: string, outputPath?: string): void {
 }
 
 export async function runCli(argv: string[]): Promise<number> {
+  if (argv.some((arg) => arg === '--token' || arg.startsWith('--token='))) {
+    process.stderr.write(
+      'Error: Passing credentials via --token exposes secrets in process listings and shell history. Set the GITHUB_TOKEN environment variable instead.\n',
+    );
+    return 2;
+  }
+
   let parsed: ReturnType<typeof parseArgs>;
   try {
     parsed = parseArgs({
@@ -82,8 +93,8 @@ export async function runCli(argv: string[]): Promise<number> {
         window: { type: 'string', short: 'w' },
         'min-score': { type: 'string' },
         'fail-on-secrets': { type: 'boolean', default: false },
+        'report-only': { type: 'boolean', default: false },
         config: { type: 'string', short: 'c' },
-        token: { type: 'string' },
         label: { type: 'string' },
         'no-color': { type: 'boolean', default: false },
         version: { type: 'boolean', short: 'v', default: false },
@@ -134,10 +145,7 @@ export async function runCli(argv: string[]): Promise<number> {
       process.stderr.write('Error: "impact" supports --format markdown or json.\n');
       return 2;
     }
-    const token =
-      typeof values.token === 'string' && values.token.trim().length > 0
-        ? values.token.trim()
-        : process.env.GITHUB_TOKEN;
+    const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || undefined;
     try {
       const impactReport = await collectImpactEvidence(targetArg, { token });
       const rendered =
@@ -208,6 +216,7 @@ export async function runCli(argv: string[]): Promise<number> {
     return 2;
   }
 
+  const reportOnly = Boolean(values['report-only']);
   const effectiveMinScore = minScoreRaw ?? config.minScore;
   const effectiveFailOnSecrets = Boolean(values['fail-on-secrets']) || config.failOnSecrets;
 
@@ -260,6 +269,10 @@ export async function runCli(argv: string[]): Promise<number> {
     if (outputPath) {
       process.stderr.write(`Wrote ${formatArg} report to ${path.resolve(outputPath)}\n`);
     }
+  }
+
+  if (reportOnly) {
+    return 0;
   }
 
   let failed = false;

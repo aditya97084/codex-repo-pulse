@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { LargeTrackedFile, RepoPulseConfig, SecretHit, SecurityHygieneReport } from '../types.js';
-import { fileExists, readTextSafe, walkFiles } from '../utils/fs.js';
+import { fileExists, readTextSafe, walkFilesDetailed } from '../utils/fs.js';
 import { isInsideGitWorkTree, runGit } from '../utils/git.js';
 
 interface SecretRule {
@@ -137,13 +137,19 @@ export function analyzeSecurityHygiene(
   }
 
   const ignoreSet = new Set(config.ignorePaths);
-  const workspaceFiles = walkFiles(targetDir, ignoreSet);
-  const trackedSet = new Set(tracked ?? []);
-  const candidateSet = new Set<string>(workspaceFiles);
-  for (const rel of trackedSet) {
+  const walkResult = walkFilesDetailed(targetDir, ignoreSet, config.maxScanFiles);
+  let scanTruncated = walkResult.truncated;
+  const candidateSet = new Set<string>(walkResult.files);
+  for (const rel of tracked ?? []) {
     const segments = rel.split('/');
     if (!segments.some((seg) => ignoreSet.has(seg)) && !ignoreSet.has(rel)) {
-      candidateSet.add(rel);
+      if (!candidateSet.has(rel)) {
+        if (candidateSet.size >= config.maxScanFiles) {
+          scanTruncated = true;
+          break;
+        }
+        candidateSet.add(rel);
+      }
     }
   }
   const candidateFiles = Array.from(candidateSet).sort();
@@ -158,11 +164,15 @@ export function analyzeSecurityHygiene(
 
   const secrets: SecretHit[] = [];
   let scannedFiles = 0;
+  let skippedFiles = 0;
 
   for (const rel of candidateFiles) {
     const abs = path.join(targetDir, rel);
     const content = readTextSafe(abs);
-    if (content === null) continue;
+    if (content === null) {
+      skippedFiles += 1;
+      continue;
+    }
     scannedFiles += 1;
 
     const lines = content.split(/\r?\n/);
@@ -193,6 +203,9 @@ export function analyzeSecurityHygiene(
 
   return {
     scannedFiles,
+    skippedFiles,
+    scanTruncated,
+    maxScanFiles: config.maxScanFiles,
     secrets,
     trackedEnvFiles: trackedEnvFiles.sort(),
     trackedBuildArtifacts: trackedBuildArtifacts.sort(),

@@ -74,12 +74,17 @@ export function renderTerminalReport(report: AuditReport, useColor = true): stri
         : s.yellow('None configured')
     }`,
   );
+  const scanMeta = `${report.security.scannedFiles} files scanned${
+    report.security.skippedFiles > 0 ? `, ${report.security.skippedFiles} skipped` : ''
+  }${report.security.scanTruncated ? `, TRUNCATED at ${report.security.maxScanFiles} file limit` : ''}`;
   lines.push(
     `  Security Scan    ${
       report.security.secrets.length === 0 && report.security.trackedEnvFiles.length === 0
-        ? s.green(`Clean (${report.security.scannedFiles} files scanned)`)
+        ? report.security.scanTruncated
+          ? s.yellow(`Partial (${scanMeta})`)
+          : s.green(`Clean (${scanMeta})`)
         : s.red(
-            `${report.security.secrets.length} secret hit(s), ${report.security.trackedEnvFiles.length} tracked .env`,
+            `${report.security.secrets.length} secret hit(s), ${report.security.trackedEnvFiles.length} tracked .env (${scanMeta})`,
           )
     }`,
   );
