@@ -1,14 +1,17 @@
 ## Summary
 
-What changed and why?
+<!-- Describe what this PR changes and why. -->
+
+## Type of change
+
+- [ ] Bug fix
+- [ ] New analyzer rule or reporter
+- [ ] Documentation or CI update
+- [ ] Refactoring (no behavior change)
 
 ## Verification
 
-- [ ] I ran \`npm test\`.
-- [ ] I added or updated tests where behaviour changed.
-- [ ] I updated documentation where needed.
-- [ ] I removed tokens, cookies, private data, and generated local files.
-
-## User impact
-
-What will maintainers or contributors notice?
+- [ ] `npm run typecheck` passes
+- [ ] `npm run build` succeeds
+- [ ] `npm test` passes with new/updated tests covering the change
+- [ ] `node dist/cli.js audit . --min-score 80 --fail-on-secrets` passes

@@ -1,17 +1,30 @@
 # Security Policy
 
-## Supported versions
+## Supported Versions
 
-Security fixes are made against the latest version on the default branch. There are no release guarantees yet.
+Security fixes are applied to the latest minor release on the `main` branch.
 
-## Reporting a vulnerability
+| Version | Supported |
+| ------- | --------- |
+| 1.1.x   | Yes       |
+| < 1.1.0 | No        |
 
-Please do not publish exploitable vulnerabilities, access tokens, cookies, browser profiles, or private repository data in a public issue.
+## Reporting a Vulnerability
 
-Use GitHub's **Report a vulnerability** feature for this repository when it is available. Include the affected version or commit, impact, reproduction steps, and any suggested mitigation. Avoid attaching real secrets or personal data.
+Please **do not** report security vulnerabilities through public GitHub issues.
 
-## Data handling
+Instead, use [GitHub Private Vulnerability Reporting](https://github.com/aditya97084/codex-repo-pulse/security/advisories/new) on this repository, or email `adityaverma9708@gmail.com` with:
 
-Repo Pulse runs locally. The evidence command requests repository metadata and merged pull-request search results from GitHub's public API. An optional \`GITHUB_TOKEN\` is sent only to GitHub as an authorization header; it is not printed or written to reports.
+- A description of the vulnerability and its potential impact.
+- Reproduction steps or a minimal proof of concept.
+- Affected version(s) and environment details (Node.js version, OS).
 
-Do not commit generated evidence files for private repositories or any output that contains information you do not intend to publish.
+You can expect an acknowledgment within 72 hours and a coordinated timeline for remediation once confirmed.
+
+## Scope & Design Notes
+
+`codex-repo-pulse` runs locally against your repository checkout without sending source code or git history to external servers:
+
+- Git commands are invoked via `execFileSync('git', ...)` without shell interpolation.
+- Secret scan findings redact matched values before writing output.
+- Report files (HTML, Markdown, SARIF) escape untrusted filenames and repository metadata.

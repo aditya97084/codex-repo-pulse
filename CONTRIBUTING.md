@@ -1,46 +1,65 @@
-# Contributing
+# Contributing to `codex-repo-pulse`
 
-Thanks for considering a contribution to Codex Repo Pulse. The project is intentionally small: prefer clear behaviour, useful tests, and limited dependencies over a large framework.
+Contributions of all kinds are welcome: bug reports, false-positive reports on secret or CI rules, new ecosystem manifest analyzers, documentation improvements, and pull requests.
 
-## Before opening an issue
+## Local Setup
 
-Search existing issues first. For a bug report, include:
+Requirements:
+- Node.js `>= 20.0.0`
+- Git
 
-- Node.js version and operating system
-- The command that was run
-- Expected and actual behaviour
-- A minimal reproduction that does not contain tokens, private repository data, or personal information
-
-For a feature request, explain the maintainer problem it solves and how the result can be verified.
-
-## Development setup
-
-Requirements: Node.js 20+ and npm.
-
-\`\`\`bash
+```bash
 git clone https://github.com/aditya97084/codex-repo-pulse.git
 cd codex-repo-pulse
-npm ci
+npm install
+npm run typecheck
+npm run build
 npm test
-\`\`\`
+```
 
-The test command compiles TypeScript and runs the Node.js built-in test runner.
+You can test your local build against this repository (or any local checkout):
 
-## Pull requests
+```bash
+node dist/cli.js audit .
+node dist/cli.js hotspots .
+```
 
-1. Create a focused branch from \`main\`.
-2. Keep the change small enough to review.
-3. Add or update tests for changed behaviour.
-4. Run \`npm test\` locally.
-5. Update documentation when a command, output, or limitation changes.
-6. Open a pull request with context, implementation notes, and test results.
+## Project Layout
 
-Do not add API tokens, browser profiles, cookies, private repository exports, generated reports containing private data, or other credentials to commits.
+```text
+src/
+  analyzers/
+    governance.ts      # License SPDX/OSI, README links, community files, CI & tests
+    git-telemetry.ts   # Velocity, bus factor, burnout signals, file churn hotspots
+    security.ts        # Secret scanner, tracked .env/artifacts, broken gitlinks
+  reporters/
+    terminal.ts        # ANSI terminal reports (NO_COLOR-aware)
+    json.ts            # Versioned JSON schema
+    markdown.ts        # Markdown tables for PRs & GitHub Job Summary
+    html.ts            # Self-contained single-file HTML dashboard
+    badge.ts           # Standalone SVG shield badge
+    sarif.ts           # SARIF 2.1.0 for GitHub Code Scanning
+  utils/               # Safe fs, shell-free git runner, ANSI/sparkline helpers
+  config.ts            # .repopulse.json loader & starter generator
+  scoring.ts           # 4-pillar scoring rubric & prioritized findings
+  index.ts             # Public programmatic API
+  cli.ts               # CLI entrypoint
+tests/                 # Native node:test unit & integration tests
+```
 
-## Design expectations
+## Design Guidelines
 
-- Keep the runtime dependency-free unless a dependency solves a concrete problem that cannot be handled well with Node.js built-ins.
-- Keep network access explicit and limited to documented public GitHub API endpoints.
-- Preserve source URLs, collection timestamps, and limitations for reported metrics.
-- Never turn missing evidence into a positive eligibility claim.
-- Use clear errors and non-zero exit codes when a command fails.
+- **Zero runtime dependencies**: keep `dependencies` empty in `package.json` and rely on Node.js built-ins (`node:fs`, `node:child_process`, `node:util`, etc.).
+- **Safe process execution**: always invoke `git` through `execFileSync` with argument arrays—never interpolate paths into shell strings.
+- **No static test secrets**: when testing secret detection rules, construct synthetic fixtures dynamically at runtime so secret-scanning push protection does not flag test files.
+- **Conventional commits**: prefer `feat:`, `fix:`, `docs:`, `refactor:`, and `test:` prefixes.
+
+## Pull Request Checklist
+
+1. Run `npm run typecheck`, `npm run build`, and `npm test`.
+2. Add or update unit tests in `tests/` for any new rule, reporter, or bug fix.
+3. Verify the repository passes its own audit gate:
+   ```bash
+   node dist/cli.js audit . --min-score 80 --fail-on-secrets
+   ```
+4. Open a pull request against `main` with a clear explanation of the change.
