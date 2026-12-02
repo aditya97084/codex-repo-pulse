@@ -1,31 +1,61 @@
 {
   "name": "codex-repo-pulse",
-  "version": "1.0.0",
-  "description": "An open-source repository health auditor, PR reviewer engine, and automated documentation suite designed for modern software teams.",
-  "main": "dist/index.js",
+  "version": "1.1.0",
+  "description": "Zero-dependency CLI, library, and GitHub Action for open-source repository health auditing, git telemetry, bus-factor analysis, and static hygiene checks.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "bin": {
-    "repo-pulse": "dist/cli.js"
+    "repo-pulse": "./dist/cli.js",
+    "codex-repo-pulse": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
   },
   "scripts": {
-    "build": "tsc",
-    "start": "node dist/cli.js",
-    "test": "echo \"Error: no test specified\" && exit 0"
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true }); require('node:fs').rmSync('.test-dist', { recursive: true, force: true });\"",
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs'); fs.chmodSync('dist/cli.js', 0o755);\"",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
+    "pulse": "npm run build && node dist/cli.js audit .",
+    "prepublishOnly": "npm run clean && npm run build && npm test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aditya97084/codex-repo-pulse.git"
+  },
+  "homepage": "https://github.com/aditya97084/codex-repo-pulse#readme",
+  "bugs": {
+    "url": "https://github.com/aditya97084/codex-repo-pulse/issues"
   },
   "keywords": [
     "open-source",
-    "code-audit",
-    "codex",
-    "openai-integration",
-    "ci-cd",
-    "pr-reviewer",
-    "dev-tools"
+    "repository-health",
+    "git-analytics",
+    "bus-factor",
+    "code-churn",
+    "sarif",
+    "security-hygiene",
+    "cli",
+    "github-action",
+    "maintainer-tools"
   ],
-  "author": "Open Source Maintainers",
+  "author": "Aditya Verma <adityaverma9708@gmail.com>",
   "license": "MIT",
   "devDependencies": {
-    "@types/node": "^20.19.43",
-    "chalk": "^5.6.2",
-    "commander": "^15.0.0",
-    "typescript": "^5.9.3"
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3"
   }
 }
