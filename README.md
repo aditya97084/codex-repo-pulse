@@ -1,74 +1,124 @@
-# ⚡ Codex Repo Pulse (`codex-repo-pulse`)
+# Codex Repo Pulse
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)]()
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)]()
-[![OpenAI Codex Ready](https://img.shields.io/badge/OpenAI%20Codex-Ready-10a37f.svg)]()
+A small, inspectable CLI for two jobs that are usually mixed together:
 
-> An open-source, lightweight repository health auditor, continuous code inspection tool, and automated documentation suite designed to empower open-source software maintainers.
+1. **Repository hygiene:** check whether a project has the documentation, community processes, tests, and CI that maintainers need.
+2. **Open-source impact evidence:** collect public GitHub activity and produce a dated evidence pack for maintainer-program applications.
 
----
+It uses Node.js built-ins at runtime. There is no database, hosted dashboard, telemetry, or AI API requirement.
 
-## 🌟 Overview
+[![CI](https://github.com/aditya97084/codex-repo-pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/aditya97084/codex-repo-pulse/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933.svg)](https://nodejs.org/)
 
-Maintaining modern open-source repositories requires constant vigilance: code reviews, security scanning, dependency triage, and continuous documentation updates. **Codex Repo Pulse** provides a comprehensive CLI and CI integration engine that inspects repositories for structural integrity, health scores, and maintainability metrics.
+## Why it exists
 
-### Key Features
-* 🔍 **Structural Health Auditing**: Analyzes codebase patterns, file trees, linting standards, and license compliance.
-* 🤖 **AI-Ready Automation Engine**: Hooks natively into OpenAI APIs & Codex models for auto-generating PR summaries, issue triage, and automated doc generation.
-* 🛡️ **Security Hygiene Check**: Identifies missing security policies (`SECURITY.md`), environment variable leaks, and missing test suites.
-* ⚡ **GitHub Actions Integration**: Runs seamlessly inside CI/CD pipelines as a quality gatekeeper.
+Small open-source projects often have no maintainer dashboard and no time to assemble evidence by hand. A repository can look active while lacking basic contribution processes. Conversely, a useful project can have a small audience and still be worth maintaining.
 
----
+Repo Pulse keeps those questions separate. The hygiene score is based on visible repository files and checks. The impact report records GitHub activity, the observation window, the source, and the criteria that still need independent verification. It does not turn stars into a popularity verdict or claim that a project qualifies for a program.
 
-## 🚀 Quick Start
+## Requirements
 
-### Installation
+- Node.js 20 or later
+- npm
+- GitHub access to the target public repository for the evidence command
 
-```bash
-npm install -g codex-repo-pulse
-# Or run directly via npx
-npx codex-repo-pulse audit
-```
+## Run from source
 
-### Basic Commands
+\`\`\`bash
+git clone https://github.com/aditya97084/codex-repo-pulse.git
+cd codex-repo-pulse
+npm ci
+npm test
+\`\`\`
 
-```bash
-# Run full repository audit
-repo-pulse audit
+## 1. Audit a local repository
 
-# Inspect codebase health score
-repo-pulse score
+\`\`\`bash
+node dist/cli.js audit /path/to/project
+\`\`\`
 
-# Generate structural documentation blueprint
-repo-pulse docs --output docs/HEALTH.md
-```
+Write a Markdown and/or JSON report:
 
----
+\`\`\`bash
+node dist/cli.js audit /path/to/project --markdown repo-health.md --json repo-health.json
+\`\`\`
 
-## 🛠️ Architecture & Roadmap
+The audit checks for a README, license, contribution guide, code of conduct, security policy, CI workflow, test files, build/test scripts, issue templates, pull-request template, and changelog.
 
-```
-┌─────────────────┐       ┌──────────────────────┐       ┌─────────────────────┐
-│  GitHub Action  │ ────> │   Codex Repo Pulse   │ ────> │ AI / Codex Pipeline │
-│   CI Workflow   │       │   Audit Engine       │       │ PR & Issue Triage   │
-└─────────────────┘       └──────────────────────┘       └─────────────────────┘
-```
+The score is intentionally transparent: each check has a fixed weight and a specific remediation. It is a project-hygiene checklist, not a measure of correctness, security, adoption, or maintainer eligibility.
 
-- [x] CLI Core Audit Engine
-- [x] Repository Health Score Calculator
-- [ ] OpenAI Codex API Integration for Auto PR Review
-- [ ] Auto Issue Classifier Bot
-- [ ] Real-time Slack/Discord Maintainer Webhooks
+## 2. Generate an OSS impact evidence pack
 
----
+\`\`\`bash
+node dist/cli.js evidence aditya97084/codex-repo-pulse
+\`\`\`
 
-## 🤝 Contributing
+Or use a GitHub URL and choose an output directory:
 
-We welcome contributions from developers worldwide! Check out our [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+\`\`\`bash
+node dist/cli.js evidence https://github.com/aditya97084/codex-repo-pulse --out ./evidence
+\`\`\`
 
----
+The command writes:
 
-## 📄 License
+- \`impact-report.md\` — a readable summary for maintainers and application preparation.
+- \`impact-report.json\` — machine-readable evidence with timestamps, source URL, observation window, counts, and limitations.
 
-Distributed under the MIT License. See [LICENSE](LICENSE) for details.
+The GitHub API is public and rate-limited. For a higher limit, set an optional token in the environment. Do not paste a token into an issue or commit it to the repository.
+
+PowerShell:
+
+\`\`\`powershell
+$env:GITHUB_TOKEN = "your-read-only-token"
+node dist/cli.js evidence owner/repository
+\`\`\`
+
+macOS / Linux:
+
+\`\`\`bash
+GITHUB_TOKEN=your-read-only-token node dist/cli.js evidence owner/repository
+\`\`\`
+
+The tool never sends repository content to an AI provider. It only requests repository metadata and merged pull-request search results from GitHub.
+
+## Claude for Open Source evidence profile
+
+The evidence command includes a snapshot of signals listed on Anthropic's [Claude for Open Source application page](https://claude.com/contact-sales/claude-for-oss). The page lists several different routes for applicants, including:
+
+- Maintainers or library authors with 500+ dependent repositories, 100+ dependent packages, or 200,000+ combined monthly downloads.
+- Core contributors listed as committers or maintainers on recognized projects.
+- Contributors with 100+ pull requests merged into repositories they do not own in the previous 12 months.
+- Community builders with 20+ unique external contributors whose pull requests merged in the previous 12 months.
+- Maintainers of repositories with an OpenSSF criticality score of 0.4 or above.
+
+Repo Pulse can measure repository-local merged PRs and a conservative count of external authors from public GitHub data. For a personal repository owner, it also queries merged pull requests authored outside repositories owned by that account. It cannot independently verify package downloads, dependent packages, foundation membership, or OpenSSF criticality. Those signals are marked for manual verification rather than guessed.
+
+Program criteria and terms can change. Always re-check the official application page and terms when applying. A threshold observed by this tool is not an approval or eligibility guarantee.
+
+More detail: [Claude for Open Source evidence notes](docs/claude-for-oss.md).
+
+## Development
+
+\`\`\`bash
+npm ci
+npm test
+\`\`\`
+
+Tests use Node.js's built-in test runner. The CI workflow runs the same command on pushes and pull requests.
+
+## Design principles
+
+- **Evidence before claims:** every report includes its collection time and observation window.
+- **No fake metrics:** unavailable data stays unavailable.
+- **Local-first:** reports are written to the directory you choose.
+- **No runtime dependencies:** the CLI uses Node.js built-ins and the public GitHub REST API.
+- **No hidden transmission:** repository files are not uploaded anywhere.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports, tests, documentation improvements, and thoughtful feature proposals are welcome.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
