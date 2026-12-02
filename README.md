@@ -66,9 +66,14 @@ repo-pulse audit . --format markdown --output HEALTH.md
 # Generate a standalone SVG health badge
 repo-pulse badge . --output pulse.svg --label "repo health"
 
+# Collect public GitHub API evidence for Claude for Open Source applications
+repo-pulse impact aditya97084/codex-repo-pulse --output impact-report.md
+
 # Scaffold a starter .repopulse.json config
 repo-pulse init .
 ```
+
+See [docs/claude-for-oss.md](docs/claude-for-oss.md) for how `repo-pulse impact` maps public GitHub API signals and where manual verification is required.
 
 ### Example Terminal Output
 

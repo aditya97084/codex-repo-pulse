@@ -5,10 +5,12 @@ import * as path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   auditRepository,
+  collectImpactEvidence,
   createStarterConfig,
   formatReport,
   loadConfig,
   renderHotspotsTerminal,
+  renderImpactMarkdown,
   renderSvgBadge,
   TOOL_VERSION,
 } from './index.js';
@@ -19,17 +21,18 @@ const VALID_FORMATS = new Set<OutputFormat>(['terminal', 'json', 'markdown', 'ht
 
 function printHelp(): void {
   const help = `
-repo-pulse v${TOOL_VERSION} — Open-source repository health & git telemetry auditor
+repo-pulse v${TOOL_VERSION} — Open-source repository health, git telemetry & OSS impact auditor
 
 Usage:
-  repo-pulse <command> [path] [options]
+  repo-pulse <command> [target] [options]
 
 Commands:
-  audit [path]      Run full governance, CI, security, and git telemetry audit (default)
-  score [path]      Print concise health score summary (ideal for CI gates)
-  hotspots [path]   Show bus factor, 12-week commit velocity, and file churn hotspots
-  badge [path]      Generate a standalone SVG health badge
-  init [path]       Create a starter .repopulse.json configuration file
+  audit [path]          Run full governance, CI, security, and git telemetry audit (default)
+  score [path]          Print concise health score summary (ideal for CI gates)
+  hotspots [path]       Show bus factor, 12-week commit velocity, and file churn hotspots
+  badge [path]          Generate a standalone SVG health badge
+  impact <owner/repo>   Collect GitHub API OSS impact & Claude for Open Source evidence
+  init [path]           Create a starter .repopulse.json configuration file
 
 Options:
   -f, --format <fmt>     Output format: terminal | json | markdown | html | sarif (default: terminal)
@@ -38,6 +41,7 @@ Options:
       --min-score <n>    Exit with code 1 if score is below <n> (0-100)
       --fail-on-secrets  Exit with code 1 if any secrets or tracked .env files are found
   -c, --config <file>    Path to a custom .repopulse.json file
+      --token <token>    GitHub token for "impact" (defaults to GITHUB_TOKEN env var)
       --label <text>     Custom left-side label for SVG badge (default: "repo pulse")
       --no-color         Disable ANSI color codes
   -v, --version          Show version number
@@ -50,6 +54,7 @@ Examples:
   repo-pulse score . --min-score 80
   repo-pulse hotspots . --window 180
   repo-pulse badge . --output pulse.svg
+  repo-pulse impact aditya97084/codex-repo-pulse --output docs/impact-report.md
 `.trimStart();
 
   process.stdout.write(help);
@@ -65,7 +70,7 @@ function writeOutput(content: string, outputPath?: string): void {
   fs.writeFileSync(resolved, content, 'utf8');
 }
 
-export function runCli(argv: string[]): number {
+export async function runCli(argv: string[]): Promise<number> {
   let parsed: ReturnType<typeof parseArgs>;
   try {
     parsed = parseArgs({
@@ -78,6 +83,7 @@ export function runCli(argv: string[]): number {
         'min-score': { type: 'string' },
         'fail-on-secrets': { type: 'boolean', default: false },
         config: { type: 'string', short: 'c' },
+        token: { type: 'string' },
         label: { type: 'string' },
         'no-color': { type: 'boolean', default: false },
         version: { type: 'boolean', short: 'v', default: false },
@@ -101,7 +107,7 @@ export function runCli(argv: string[]): number {
   }
 
   const positionals = parsed.positionals;
-  const knownCommands = new Set(['audit', 'score', 'hotspots', 'badge', 'init']);
+  const knownCommands = new Set(['audit', 'score', 'hotspots', 'badge', 'impact', 'init']);
 
   let command = 'audit';
   let targetArg = '.';
@@ -110,9 +116,43 @@ export function runCli(argv: string[]): number {
     const first = positionals[0] ?? '';
     if (knownCommands.has(first)) {
       command = first;
-      targetArg = positionals[1] ?? '.';
+      targetArg = positionals[1] ?? (command === 'impact' ? '' : '.');
     } else {
       targetArg = first;
+    }
+  }
+
+  const outputPath = typeof values.output === 'string' ? values.output : undefined;
+
+  if (command === 'impact') {
+    if (!targetArg) {
+      process.stderr.write('Error: "impact" requires a GitHub repository in owner/repo format.\n');
+      return 2;
+    }
+    const impactFormat = typeof values.format === 'string' ? values.format : 'markdown';
+    if (impactFormat !== 'markdown' && impactFormat !== 'json') {
+      process.stderr.write('Error: "impact" supports --format markdown or json.\n');
+      return 2;
+    }
+    const token =
+      typeof values.token === 'string' && values.token.trim().length > 0
+        ? values.token.trim()
+        : process.env.GITHUB_TOKEN;
+    try {
+      const impactReport = await collectImpactEvidence(targetArg, { token });
+      const rendered =
+        impactFormat === 'json'
+          ? JSON.stringify(impactReport, null, 2) + '\n'
+          : renderImpactMarkdown(impactReport);
+      writeOutput(rendered, outputPath);
+      if (outputPath) {
+        process.stderr.write(`Wrote impact report to ${path.resolve(outputPath)}\n`);
+      }
+      return 0;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`Error: ${msg}\n`);
+      return 1;
     }
   }
 
@@ -153,7 +193,6 @@ export function runCli(argv: string[]): number {
   }
 
   const configPath = typeof values.config === 'string' ? values.config : undefined;
-  const outputPath = typeof values.output === 'string' ? values.output : undefined;
 
   let config;
   let report;
@@ -206,7 +245,10 @@ export function runCli(argv: string[]): number {
 
   if (command === 'score') {
     if (formatArg === 'json') {
-      writeOutput(JSON.stringify({ repoName: report.repoName, summary: report.summary }, null, 2) + '\n', outputPath);
+      writeOutput(
+        JSON.stringify({ repoName: report.repoName, summary: report.summary }, null, 2) + '\n',
+        outputPath,
+      );
     } else {
       const parts = report.summary.pillars.map((p) => `${p.name}=${p.score}/${p.maxScore}`).join('  ');
       const line = `${styler.bold(report.repoName)}: ${report.summary.totalScore}/100 (${report.summary.grade})  [${parts}]\n`;
@@ -246,5 +288,13 @@ const isMain =
     fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname));
 
 if (isMain) {
-  process.exitCode = runCli(process.argv.slice(2));
+  runCli(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (err) => {
+      process.stderr.write(`Fatal error: ${err instanceof Error ? err.message : String(err)}\n`);
+      process.exitCode = 1;
+    },
+  );
 }

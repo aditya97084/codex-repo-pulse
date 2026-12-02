@@ -13,7 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Static security & repository hygiene scanner (`src/analyzers/security.ts`): credential/token leak detection with inline `repo-pulse:ignore` and config allowlists, tracked `.env` files, broken submodule gitlinks, tracked build artifacts, and large tracked file checks.
 - Weighted 4-pillar scoring engine (`src/scoring.ts`) with prioritized remediation findings and `.repopulse.json` configuration support.
 - Six output renderers: ANSI terminal (`NO_COLOR`-aware), versioned JSON, Markdown, self-contained HTML dashboard, standalone SVG badge, and SARIF 2.1.0 for GitHub Code Scanning.
-- Ergonomic CLI commands: `audit`, `score`, `hotspots`, `badge`, and `init` with CI quality gate flags (`--min-score`, `--fail-on-secrets`).
+- Ergonomic CLI commands: `audit`, `score`, `hotspots`, `badge`, `impact`, and `init` with CI quality gate flags (`--min-score`, `--fail-on-secrets`).
+- GitHub API OSS impact & Claude for Open Source evidence collector (`src/evidence.ts`, `docs/claude-for-oss.md`).
 - Composite GitHub Action (`action.yml`) with Job Summary and SARIF output support.
 - Native `node:test` unit and integration test suite (`tests/`) and Node 20/22 CI verification workflow.
 

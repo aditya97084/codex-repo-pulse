@@ -4,6 +4,13 @@ import { analyzeGitTelemetry } from './analyzers/git-telemetry.js';
 import { analyzeGovernance } from './analyzers/governance.js';
 import { analyzeSecurityHygiene } from './analyzers/security.js';
 import { createStarterConfig, DEFAULT_CONFIG, loadConfig } from './config.js';
+import {
+  CLAUDE_OSS_PROGRAM_URL,
+  collectImpactEvidence,
+  renderImpactMarkdown,
+  summarizeExternalContributors,
+  type ImpactReport,
+} from './evidence.js';
 import { renderSvgBadge } from './reporters/badge.js';
 import { renderHtmlReport } from './reporters/html.js';
 import { renderJsonReport } from './reporters/json.js';
@@ -76,18 +83,23 @@ export {
   analyzeGitTelemetry,
   analyzeGovernance,
   analyzeSecurityHygiene,
+  CLAUDE_OSS_PROGRAM_URL,
+  collectImpactEvidence,
   createStarterConfig,
   DEFAULT_CONFIG,
   evaluateAudit,
   loadConfig,
   renderHotspotsTerminal,
   renderHtmlReport,
+  renderImpactMarkdown,
   renderJsonReport,
   renderMarkdownReport,
   renderSarifReport,
   renderSvgBadge,
   renderTerminalReport,
   scoreToGrade,
+  summarizeExternalContributors,
 };
 
+export type { ImpactReport };
 export type * from './types.js';
