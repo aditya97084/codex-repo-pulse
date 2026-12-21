@@ -1,124 +1,192 @@
-# Codex Repo Pulse
-
-A small, inspectable CLI for two jobs that are usually mixed together:
-
-1. **Repository hygiene:** check whether a project has the documentation, community processes, tests, and CI that maintainers need.
-2. **Open-source impact evidence:** collect public GitHub activity and produce a dated evidence pack for maintainer-program applications.
-
-It uses Node.js built-ins at runtime. There is no database, hosted dashboard, telemetry, or AI API requirement.
+# codex-repo-pulse
 
 [![CI](https://github.com/aditya97084/codex-repo-pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/aditya97084/codex-repo-pulse/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933.svg)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](package.json)
 
-## Why it exists
+`codex-repo-pulse` (`repo-pulse`) is a **zero-runtime-dependency** CLI, TypeScript library, and GitHub Action for auditing open-source repository health, git sustainability telemetry, CI quality, and static security hygiene—completely offline.
 
-Small open-source projects often have no maintainer dashboard and no time to assemble evidence by hand. A repository can look active while lacking basic contribution processes. Conversely, a useful project can have a small audience and still be worth maintaining.
+## Why This Exists
 
-Repo Pulse keeps those questions separate. The hygiene score is based on visible repository files and checks. The impact report records GitHub activity, the observation window, the source, and the criteria that still need independent verification. It does not turn stars into a popularity verdict or claim that a project qualifies for a program.
+Open-source maintainers and small teams often discover repository hygiene problems too late: a CI step silently masked with `|| true`, broken relative links in `README.md`, a `.env` file or `dist/` bundle tracked in git, a broken submodule gitlink, or a single-contributor bus factor hiding behind high commit churn.
 
-## Requirements
+Most analytics platforms require hosted SaaS accounts, API tokens, or heavy dashboards. `codex-repo-pulse` runs directly on a local git checkout or inside CI in under a second, with no runtime dependencies and no data leaving your machine.
 
-- Node.js 20 or later
-- npm
-- GitHub access to the target public repository for the evidence command
+## What It Checks
 
-## Run from source
+| Pillar | Weight | Signals Evaluated |
+| :--- | ---: | :--- |
+| **Governance & Community** | 30 | OSI-approved SPDX license detection, README depth/sections & broken local link check, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, GitHub issue/PR templates |
+| **Engineering & CI** | 25 | Automated test files & dummy `package.json` test script detection, CI workflow test execution, error-masking anti-patterns (`\|\| true`, `continue-on-error`), legacy GitHub Action versions, Dependabot/Renovate, manifest metadata |
+| **Security & Hygiene** | 25 | Static credential/token leak detection (AWS, GitHub, Anthropic, OpenAI, Slack, private keys) with inline ignore & allowlists, tracked `.env` files, broken submodule gitlinks, tracked build artifacts, large tracked files, `.gitignore` |
+| **Activity & Sustainability** | 20 | Commit recency, 12-week commit velocity trend & sparkline, 50%/80% bus factor, file churn hotspots, Conventional Commit ratio, release tags, off-hours/weekend burnout risk signals |
 
-\`\`\`bash
+## Installation
+
+Requires **Node.js 20+**.
+
+```bash
+# Run from a local clone
 git clone https://github.com/aditya97084/codex-repo-pulse.git
 cd codex-repo-pulse
-npm ci
-npm test
-\`\`\`
+npm install
+npm run build
 
-## 1. Audit a local repository
+# Run directly
+node dist/cli.js audit .
 
-\`\`\`bash
-node dist/cli.js audit /path/to/project
-\`\`\`
+# Or link the binary globally for local CLI usage
+npm link
+repo-pulse audit .
+```
 
-Write a Markdown and/or JSON report:
+## Usage
 
-\`\`\`bash
-node dist/cli.js audit /path/to/project --markdown repo-health.md --json repo-health.json
-\`\`\`
+### CLI Commands
 
-The audit checks for a README, license, contribution guide, code of conduct, security policy, CI workflow, test files, build/test scripts, issue templates, pull-request template, and changelog.
+```bash
+# Full terminal audit (default command)
+repo-pulse audit .
 
-The score is intentionally transparent: each check has a fixed weight and a specific remediation. It is a project-hygiene checklist, not a measure of correctness, security, adoption, or maintainer eligibility.
+# Concise single-line score with a CI threshold gate (exits 1 if below 80)
+repo-pulse score . --min-score 80
 
-## 2. Generate an OSS impact evidence pack
+# Git sustainability view: 12-week velocity, bus factor, contributors, and file churn hotspots
+repo-pulse hotspots . --window 180
 
-\`\`\`bash
-node dist/cli.js evidence aditya97084/codex-repo-pulse
-\`\`\`
+# Generate a self-contained interactive HTML dashboard (zero external assets)
+repo-pulse audit . --format html --output repo-pulse-report.html
 
-Or use a GitHub URL and choose an output directory:
+# Export SARIF 2.1.0 for GitHub Code Scanning and fail on leaked secrets
+repo-pulse audit . --format sarif --output pulse.sarif --fail-on-secrets
 
-\`\`\`bash
-node dist/cli.js evidence https://github.com/aditya97084/codex-repo-pulse --out ./evidence
-\`\`\`
+# Generate a Markdown scorecard (useful for PR comments or docs)
+repo-pulse audit . --format markdown --output HEALTH.md
 
-The command writes:
+# Generate a standalone SVG health badge
+repo-pulse badge . --output pulse.svg --label "repo health"
 
-- \`impact-report.md\` — a readable summary for maintainers and application preparation.
-- \`impact-report.json\` — machine-readable evidence with timestamps, source URL, observation window, counts, and limitations.
+# Collect public GitHub API evidence for Claude for Open Source applications
+# (set GITHUB_TOKEN in your environment to avoid rate limits)
+GITHUB_TOKEN=... repo-pulse impact aditya97084/codex-repo-pulse --output impact-report.md
 
-The GitHub API is public and rate-limited. For a higher limit, set an optional token in the environment. Do not paste a token into an issue or commit it to the repository.
+# Scaffold a starter .repopulse.json config
+repo-pulse init .
+```
 
-PowerShell:
+See [docs/claude-for-oss.md](docs/claude-for-oss.md) for how `repo-pulse impact` maps public GitHub API signals and where manual verification is required.
 
-\`\`\`powershell
-$env:GITHUB_TOKEN = "your-read-only-token"
-node dist/cli.js evidence owner/repository
-\`\`\`
+### Example Terminal Output
 
-macOS / Linux:
+```text
+repo-pulse v1.1.0  •  codex-repo-pulse
+──────────────────────────────────────────────────────────────────
+  Overall Health   94/100 (A)   ███████████████████████░
 
-\`\`\`bash
-GITHUB_TOKEN=your-read-only-token node dist/cli.js evidence owner/repository
-\`\`\`
+  Governance & Community     30/30  ██████████████████  100%
+  Engineering & CI           25/25  ██████████████████  100%
+  Security & Hygiene         25/25  ██████████████████  100%
+  Activity & Sustainability  14/20  █████████████░░░░░  70%
 
-The tool never sends repository content to an AI provider. It only requests repository metadata and merged pull-request search results from GitHub.
+Repository Signals
+──────────────────────────────────────────────────────────────────
+  License          MIT (LICENSE)
+  Tests            5 test file(s)
+  CI Workflows     .github/workflows/ci.yml
+  Security Scan    Clean (30 files scanned)
 
-## Claude for Open Source evidence profile
+Git Telemetry (90-day window)
+──────────────────────────────────────────────────────────────────
+  12-Week Pulse    ▁▁▁▁▁▁▁▁▁▁▁█  (rising, 2 commits)
+  Bus Factor       1 (50% commits)  •  1 contributor(s)
+  Commit Hygiene   50% conventional  •  Burnout risk: low
+```
 
-The evidence command includes a snapshot of signals listed on Anthropic's [Claude for Open Source application page](https://claude.com/contact-sales/claude-for-oss). The page lists several different routes for applicants, including:
+### Configuration (`.repopulse.json`)
 
-- Maintainers or library authors with 500+ dependent repositories, 100+ dependent packages, or 200,000+ combined monthly downloads.
-- Core contributors listed as committers or maintainers on recognized projects.
-- Contributors with 100+ pull requests merged into repositories they do not own in the previous 12 months.
-- Community builders with 20+ unique external contributors whose pull requests merged in the previous 12 months.
-- Maintainers of repositories with an OpenSSF criticality score of 0.4 or above.
+Create `.repopulse.json` in your repository root (or run `repo-pulse init`):
 
-Repo Pulse can measure repository-local merged PRs and a conservative count of external authors from public GitHub data. For a personal repository owner, it also queries merged pull requests authored outside repositories owned by that account. It cannot independently verify package downloads, dependent packages, foundation membership, or OpenSSF criticality. Those signals are marked for manual verification rather than guessed.
+```json
+{
+  "windowDays": 90,
+  "minScore": 80,
+  "failOnSecrets": true,
+  "maxTrackedFileBytes": 1048576,
+  "maxScanFiles": 10000,
+  "ignorePaths": ["fixtures", "testdata"],
+  "allowSecretPatterns": [],
+  "disableRules": []
+}
+```
 
-Program criteria and terms can change. Always re-check the official application page and terms when applying. A threshold observed by this tool is not an approval or eligibility guarantee.
+Inline secret suppression is also supported on a specific line with `// repo-pulse:ignore`.
 
-More detail: [Claude for Open Source evidence notes](docs/claude-for-oss.md).
+## GitHub Action Usage
 
-## Development
+Drop `codex-repo-pulse` into any GitHub Actions workflow to enforce health gates, publish a Markdown scorecard to the Job Summary, and upload SARIF alerts to GitHub Code Scanning:
 
-\`\`\`bash
-npm ci
-npm test
-\`\`\`
+```yaml
+name: Repo Health
 
-Tests use Node.js's built-in test runner. The CI workflow runs the same command on pushes and pull requests.
+on:
+  pull_request:
+  push:
+    branches: [main]
 
-## Design principles
+permissions:
+  contents: read
+  security-events: write
 
-- **Evidence before claims:** every report includes its collection time and observation window.
-- **No fake metrics:** unavailable data stays unavailable.
-- **Local-first:** reports are written to the directory you choose.
-- **No runtime dependencies:** the CLI uses Node.js built-ins and the public GitHub REST API.
-- **No hidden transmission:** repository files are not uploaded anywhere.
+jobs:
+  pulse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Repo Pulse
+        uses: aditya97084/codex-repo-pulse@main
+        with:
+          min-score: '80'
+          fail-on-secrets: 'true'
+          sarif-file: 'pulse.sarif'
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: pulse.sarif
+```
+
+## Programmatic API
+
+`codex-repo-pulse` exports full TypeScript types and all analyzers/reporters:
+
+```ts
+import { auditRepository, formatReport, renderSvgBadge } from 'codex-repo-pulse';
+
+const report = auditRepository(process.cwd(), { windowDays: 90 });
+
+console.log(report.summary.totalScore, report.summary.grade);
+console.log(report.git.busFactor50, report.git.hotspots);
+
+const markdown = formatReport(report, 'markdown');
+const sarif = formatReport(report, 'sarif');
+const svgBadge = renderSvgBadge(report);
+```
+
+## Roadmap
+
+- Optional GitHub REST enrichment (`--github`) for issue response latency and PR merge time metrics.
+- Additional ecosystem manifest checks (Java Maven/Gradle, Ruby Gemspec, PHP Composer).
+- Historical trend comparison (`repo-pulse diff <baseline.json>`) to flag regressions in pull requests.
+- Custom rule plugin interface for organization-specific governance policies.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports, tests, documentation improvements, and thoughtful feature proposals are welcome.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, architecture notes, and pull request guidelines. Please review our [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE) for details.

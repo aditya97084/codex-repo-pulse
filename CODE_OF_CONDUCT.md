@@ -1,19 +1,30 @@
-# Community Standards
+# Contributor Covenant Code of Conduct
 
-Participation in Codex Repo Pulse is open to people of all backgrounds and experience levels.
+## Our Pledge
 
-## Expected behaviour
+We as maintainers and contributors pledge to make participation in our project and community a harassment-free experience for everyone, regardless of age, body size, disability, ethnicity, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
 
-- Be respectful, specific, and constructive.
-- Critique ideas and code, not people.
-- Share context needed to reproduce a problem.
-- Respect privacy. Do not publish credentials, private data, or another person's personal information.
-- Accept that maintainers may ask for changes, decline a proposal, or close an issue that is outside the project's scope.
+## Our Standards
 
-## Unacceptable behaviour
+Examples of behavior that contributes to a positive environment:
 
-Harassment, discrimination, threats, deliberate disruption, doxxing, and publishing private information without consent are not acceptable.
+- Using welcoming and inclusive language
+- Being respectful of differing viewpoints and experiences
+- Gracefully accepting constructive criticism
+- Focusing on what is best for the community
+- Showing empathy toward other community members
+
+Examples of unacceptable behavior:
+
+- Trolling, insulting or derogatory comments, and personal or political attacks
+- Public or private harassment
+- Publishing others' private information without explicit permission
+- Other conduct which could reasonably be considered inappropriate in a professional setting
 
 ## Enforcement
 
-Project maintainers may edit or remove content and may temporarily or permanently restrict participation when behaviour violates these standards. Report concerns privately through GitHub's repository reporting tools.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by emailing `adityaverma9708@gmail.com`. All complaints will be reviewed promptly and fairly. Maintainers may remove, edit, or reject comments, commits, issues, and other contributions that are not aligned with this Code of Conduct.
+
+## Attribution
+
+This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org/), version 2.1.

@@ -1,28 +1,25 @@
-# Dependencies and build artifacts
+# Dependencies and build output
 node_modules/
 dist/
+.test-dist/
+coverage/
 
-# Virtual environments and Python bytecode
-.venv/
-venv/
-__pycache__/
-*.py[cod]
+# Generated local reports
+repo-pulse-report.html
+repo-pulse-badge.svg
+*.sarif
 
-# Secrets and local environment
+# Environment and credentials
 .env
 .env.*
 !.env.example
 *.pem
 *.key
 
-# Browser profiles, cookies, caches and session state
-browser_bridge/user_data/
-browser_bridge/**/user-data/
-browser_bridge/**/user_data/
-.codex-repo-pulse/
-
-# Browser debug captures and local diagnostics
-browser_bridge/colab_debug.*
-browser_bridge/colab_output.*
-browser_bridge/*debug*.html
-browser_bridge/*debug*.png
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

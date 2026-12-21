@@ -1,0 +1,9 @@
+{
+  "windowDays": 90,
+  "minScore": 80,
+  "failOnSecrets": true,
+  "maxTrackedFileBytes": 1048576,
+  "ignorePaths": [],
+  "allowSecretPatterns": [],
+  "disableRules": []
+}
